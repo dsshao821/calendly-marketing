@@ -1,0 +1,50 @@
+#emr-serverless create-application output
+$ aws emr-serverless create-application   --name calendly-emr-spark   --type SPARK   --release-label emr-7.2.0   --region us-east-1
+{
+    "applicationId": "00g0f1gsvq602409",
+    "name": "calendly-emr-spark",
+    "arn": "arn:aws:emr-serverless:us-east-1:128331472188:/applications/00g0f1gsvq602409"
+}
+
+#run the silver job
+aws emr-serverless start-job-run \
+  --region us-east-1 \
+  --application-id 00g0f1gsvq602409 \
+  --execution-role-arn arn:aws:iam::128331472188:role/EMRServerlessJobRole \
+  --job-driver file://job-driver-gold.json \
+  --configuration-overrides file://config-overrides.json
+
+#check if silver was success
+aws emr-serverless get-job-run \
+  --application-id 00g0f1gsvq602409 \
+  --job-run-id 00g0gncdsfe8no0b \
+  --query 'jobRun.{State:state, StateDetails:stateDetails}'
+
+#getting spark job errors
+aws s3 cp s3://calendly-marketing-insights-dshao/emr-logs/applications/00g0f1gsvq602409/jobs/00g0f1va6lqtf00b/sparklogs/eventlog_v2_00g0f1va6lqtf00b/events_0_00g0f1va6lqtf00b output.txt
+
+#smoke test
+aws emr-serverless start-job-run \
+  --application-id 00g0f1gsvq602409 \
+  --execution-role-arn arn:aws:iam::128331472188:role/EMRServerlessJobRole \
+  --name delta-smoke \
+  --job-driver '{
+    "sparkSubmit": {
+      "entryPoint": "s3://calendly-marketing-insights-dshao/jobs/test_delta.py",
+      "sparkSubmitParameters": "--conf spark.jars=/usr/share/aws/delta/lib/delta-spark.jar,/usr/share/aws/delta/lib/delta-storage.jar --conf spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog"
+    }
+  }'
+
+#run the gold test
+aws emr-serverless start-job-run \
+  --region us-east-1 \
+  --application-id 00g0f1gsvq602409 \
+  --execution-role-arn arn:aws:iam::128331472188:role/EMRServerlessJobRole \
+  --job-driver file://job-driver-gold.json \
+  --configuration-overrides file://config-overrides.json
+
+#error diagnosis
+aws emr-serverless get-job-run \
+  --application-id 00g0f1gsvq602409 \
+  --job-run-id 00g0gncdsfe8no0b \
+  --query 'jobRun.{state:state, stateDetails:stateDetails, exitMessage:stateDetails}'

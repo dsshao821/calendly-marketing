@@ -1,0 +1,6 @@
+{
+  "sparkSubmit": {
+    "entryPoint": "s3://calendly-marketing-insights-dshao/jobs/job_gold_calendly.py",
+    "sparkSubmitParameters": "--conf spark.jars=/usr/share/aws/delta/lib/delta-spark.jar,/usr/share/aws/delta/lib/delta-storage.jar --conf spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog"
+  }
+}

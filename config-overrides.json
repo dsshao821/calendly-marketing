@@ -1,0 +1,5 @@
+{
+  "monitoringConfiguration": {
+    "s3MonitoringConfiguration": { "logUri": "s3://calendly-marketing-insights-dshao/emr-logs/" }
+  }
+}
